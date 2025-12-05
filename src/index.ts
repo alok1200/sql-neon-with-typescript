@@ -16,15 +16,37 @@ app.use(express.json());
 pgClient.connect();
 
 app.post("/signup", async (req, res) => {
-  const { username, password, email } = req.body;
+  const { username, password, email, city, country, street, pincode } =
+    req.body;
 
   try {
-    const response = await pgClient.query(
-      "INSERT INTO users (username, password, email) VALUES ($1, $2, $3)",
-      [username, password, email]
-    );
+    await pgClient.query("Begin");
+    const insertQuery = `Insert INTO users(username, password, email) VALUES ($1, $2, $3) RETURNING id`;
 
-    return res.json({ message: "User Signed Up Successfully" });
+    const response = await pgClient.query(insertQuery, [
+      username,
+      password,
+      email,
+    ]);
+
+    const userId = response.rows[0].id;
+
+    const addressquery = `Insert INTO addresses (city, country, street, pincode, user_id) VALUES ($1, $2, $3, $4, $5)`;
+
+    const addressResponse = await pgClient.query(addressquery, [
+      city,
+      country,
+      street,
+      pincode,
+      userId,
+    ]);
+    await pgClient.query("Commit");
+    //   const response = await pgClient.query(
+    //     "INSERT INTO users (username, password, email) VALUES ($1, $2, $3)",
+    //     [username, password, email]
+    //   );
+
+    //   return res.json({ message: "User Signed Up Successfully" });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Internal Server Error" });
