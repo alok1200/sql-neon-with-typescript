@@ -90,7 +90,7 @@ app.get("/better-matadata", async (req, res) => {
   const response = await pgClient.query(query, [id]);
 
   res.json({
-    response,
+    response: response.rows,
   });
 });
 
